@@ -1,0 +1,26 @@
+# systemd unit to run CarRadar 24/7 on a VPS or Raspberry Pi.
+#
+# Install:
+#   sudo cp deploy/carradar.service /etc/systemd/system/carradar.service
+#   # edit the paths/User below to match your box
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now carradar
+#   journalctl -u carradar -f          # watch the logs
+#
+[Unit]
+Description=CarRadar — NSW Toyota/Subaru deal radar
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=carradar
+WorkingDirectory=/opt/carradar
+ExecStart=/opt/carradar/.venv/bin/python -m carradar.runner
+Restart=always
+RestartSec=10
+# secrets live here (ANTHROPIC_API_KEY, TELEGRAM_*, SMTP_*, EBAY_APP_TOKEN)
+EnvironmentFile=/opt/carradar/.env
+
+[Install]
+WantedBy=multi-user.target

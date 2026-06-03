@@ -1,0 +1,179 @@
+# ============================================================
+#  CarRadar config — your hunting rules. Edit freely.
+# ============================================================
+
+# What you're hunting for.
+search:
+  makes: [toyota, subaru]        # only alert on these makes
+  max_price: 5000                # ceiling in AUD (set to null for no cap)
+  min_price: 0                   # ignore obvious junk/typos below this
+  states: [nsw]                  # location filter (substring match on listing location)
+  include_no_price: true         # alert on "POA"/contact-for-price listings too
+
+# Noise control — auto-skip listings whose text contains any of these.
+# These are the "don't waste my time" words. Comment out any you DO want.
+blocklist:
+  - for parts
+  - wrecking
+  - dismantl
+  - no engine
+  - blown engine
+  - blown motor
+  - no reverse
+  - drivetrain fault
+  - not running
+  - non runner
+  - rolling shell
+  - statutory write
+  - flood damage
+
+# Models that flip fastest — these get a "HOT" tag and jump the queue.
+hot_models:
+  - corolla
+  - camry
+  - hilux
+  - landcruiser
+  - rav4
+  - yaris
+  - forester
+  - outback
+  - impreza
+  - liberty
+  - wrx
+
+# Seller-desperation language. Each hit raises the "keen seller" score.
+desperation_phrases:
+  - quick sale
+  - need gone
+  - needs to go
+  - must sell
+  - moving overseas
+  - moving interstate
+  - first to see
+  - no time wasters
+  - price drop
+  - reduced
+  - deceased estate
+  - wife says
+  - no longer need
+  - urgent
+  - today only
+  - cash today
+  - bargain
+
+# Common misspellings that hide cars from normal searches = your edge.
+# If a listing's text contains one of these, it's tagged "OVERLOOKED".
+misspellings:
+  - suburu
+  - subarru
+  - subbie
+  - carolla
+  - corrolla
+  - toyata
+  - toyotta
+  - hiace      # often miscategorised
+  - landcruser
+  - forrester
+
+# --- Deal scoring: "can I make money on this?" (see docs/RESEARCH.md) ---
+scoring:
+  enabled: true
+  # NSW on-road / flip costs (AUD). Labour assumed $0 (you do the work).
+  transfer_fee: 175        # rego transfer + plates
+  inspection_slip: 50      # pink/blue slip
+  detailing: 200
+  selling_cost: 150        # advertising etc.
+  # stamp duty is computed automatically (NSW: 3% up to $45k)
+  # a car is flagged "deal" (vs "watch") only if it clears BOTH:
+  min_profit: 800
+  min_roi: 0.20
+  # Rough realistic *sale* prices by model for the cheap segment, AUD.
+  # PLACEHOLDERS — no free AU valuation API exists, so tune these against
+  # live carsales/Gumtree sold comps. Remove a model to stop estimating profit.
+  resale_baselines:
+    corolla: 6500
+    camry: 6000
+    yaris: 5500
+    echo: 4000
+    aurion: 6500
+    hilux: 12000
+    landcruiser: 18000
+    rav4: 9000
+    forester: 6500
+    outback: 7000
+    impreza: 6000
+    liberty: 5500
+    wrx: 9000
+
+# --- AI photo reader (Claude vision) ---
+ai_photo:
+  enabled: true
+  model: claude-sonnet-4-6       # cheaper option for volume: claude-haiku-4-5
+  max_images: 4                  # how many photos per car to send (cost control)
+  only_for_tagged: true          # save $$: only analyse HOT / keen / overlooked cars
+
+# --- Sources to watch, with per-source poll interval (seconds) ---
+# Browser sources (gumtree/carsales/pickles/grays/slattery/facebook) need
+# Playwright:  pip install playwright && playwright install chromium
+# Paste your own NSW-scoped search URLs (filtered to Toyota/Subaru, price cap).
+sources:
+  sample:                        # built-in demo source (no network) — proves the loop
+    enabled: true
+    interval: 120
+
+  gumtree:
+    enabled: false
+    interval: 180
+    search_urls:
+      - https://www.gumtree.com.au/s-cars-vans-utes/nsw/toyota/k0c18320l3008839
+      - https://www.gumtree.com.au/s-cars-vans-utes/nsw/subaru/k0c18320l3008839
+
+  carsales:
+    enabled: false
+    interval: 240
+    search_urls:
+      - https://www.carsales.com.au/cars/used/toyota/nsw-state/?priceto=5000
+      - https://www.carsales.com.au/cars/used/subaru/nsw-state/?priceto=5000
+
+  pickles:
+    enabled: false
+    interval: 600
+    search_urls:
+      - https://www.pickles.com.au/used/search/lob/salvage/cars?keyword=toyota
+      - https://www.pickles.com.au/used/search/lob/salvage/cars?keyword=subaru
+
+  grays:
+    enabled: false
+    interval: 600
+    search_urls:
+      - https://www.grays.com/search/automotive-trucks-and-marine/motor-vehicles-motor-cycles?tag=toyota
+      - https://www.grays.com/search/automotive-trucks-and-marine/motor-vehicles-motor-cycles?tag=subaru
+
+  slattery:
+    enabled: false
+    interval: 600
+    search_urls:
+      - https://www.slatteryauctions.com.au/auctions/?category=motor-vehicles
+
+  facebook:                      # hardest — needs a saved login (scripts/fb_login.py)
+    enabled: false
+    interval: 300
+    session_file: fb_session.json
+    search_urls:
+      - https://www.facebook.com/marketplace/sydney/search?query=toyota&maxPrice=5000
+      - https://www.facebook.com/marketplace/sydney/search?query=subaru&maxPrice=5000
+
+  ebay:                          # official API — needs EBAY_APP_TOKEN
+    enabled: false
+    interval: 300
+    queries: [toyota corolla, subaru forester]
+
+# --- Alerts ---
+alerts:
+  telegram: true
+  email: true
+  send_photo: true               # attach the first photo to the Telegram ping
+
+# Where the "what have I already seen" database lives.
+storage:
+  db_path: data/carradar.db
