@@ -1,0 +1,109 @@
+# ============================================================
+#  CarRadar config — your hunting rules. Edit freely.
+# ============================================================
+
+# What you're hunting for.
+search:
+  makes: [toyota, subaru]        # only alert on these makes
+  max_price: 5000                # ceiling in AUD (set to null for no cap)
+  min_price: 0                   # ignore obvious junk/typos below this
+  states: [nsw]                  # location filter (substring match on listing location)
+  include_no_price: true         # alert on "POA"/contact-for-price listings too
+
+# Noise control — auto-skip listings whose text contains any of these.
+# These are the "don't waste my time" words. Comment out any you DO want.
+blocklist:
+  - for parts
+  - wrecking
+  - dismantl
+  - no engine
+  - blown engine
+  - blown motor
+  - no reverse
+  - drivetrain fault
+  - not running
+  - non runner
+  - rolling shell
+  - statutory write
+  - flood damage
+
+# Models that flip fastest — these get a "HOT" tag and jump the queue.
+hot_models:
+  - corolla
+  - camry
+  - hilux
+  - landcruiser
+  - rav4
+  - yaris
+  - forester
+  - outback
+  - impreza
+  - liberty
+  - wrx
+
+# Seller-desperation language. Each hit raises the "keen seller" score.
+desperation_phrases:
+  - quick sale
+  - need gone
+  - needs to go
+  - must sell
+  - moving overseas
+  - moving interstate
+  - first to see
+  - no time wasters
+  - price drop
+  - reduced
+  - deceased estate
+  - wife says
+  - no longer need
+  - urgent
+  - today only
+  - cash today
+  - bargain
+
+# Common misspellings that hide cars from normal searches = your edge.
+# If a listing's text contains one of these, it's tagged "OVERLOOKED".
+misspellings:
+  - suburu
+  - subarru
+  - subbie
+  - carolla
+  - corrolla
+  - toyata
+  - toyotta
+  - hiace      # often miscategorised
+  - landcruser
+  - forrester
+
+# --- AI photo reader (Claude vision) ---
+ai_photo:
+  enabled: true
+  model: claude-sonnet-4-6       # cheaper option for volume: claude-haiku-4-5
+  max_images: 4                  # how many photos per car to send (cost control)
+  only_for_tagged: true          # save $$: only analyse HOT / keen / overlooked cars
+
+# --- Sources to watch, with per-source poll interval (seconds) ---
+sources:
+  sample:                        # built-in demo source (no network) — proves the loop
+    enabled: true
+    interval: 120
+  gumtree:                       # needs Playwright installed (see README)
+    enabled: false
+    interval: 180
+    search_urls:
+      - https://www.gumtree.com.au/s-cars-vans-utes/nsw/toyota/k0c18320l3008839
+      - https://www.gumtree.com.au/s-cars-vans-utes/nsw/subaru/k0c18320l3008839
+  ebay:                          # needs EBAY_APP_TOKEN
+    enabled: false
+    interval: 300
+    queries: [toyota corolla, subaru forester]
+
+# --- Alerts ---
+alerts:
+  telegram: true
+  email: true
+  send_photo: true               # attach the first photo to the Telegram ping
+
+# Where the "what have I already seen" database lives.
+storage:
+  db_path: data/carradar.db
