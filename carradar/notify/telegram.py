@@ -23,6 +23,22 @@ class TelegramNotifier:
     def configured(self) -> bool:
         return bool(self.token and self.chat_id)
 
+    def send_text(self, text: str) -> bool:
+        if not self.configured:
+            return False
+        try:
+            r = requests.post(
+                f"https://api.telegram.org/bot{self.token}/sendMessage",
+                data={"chat_id": self.chat_id, "text": text,
+                      "disable_web_page_preview": True},
+                timeout=15,
+            )
+            r.raise_for_status()
+            return True
+        except Exception as e:                               # noqa: BLE001
+            log.warning("Telegram digest send failed: %s", e)
+            return False
+
     def send(self, l: Listing, price_dropped: bool, old_price: float | None) -> bool:
         if not self.configured:
             return False

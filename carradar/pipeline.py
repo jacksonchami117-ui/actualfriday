@@ -25,6 +25,12 @@ class ConsoleNotifier:
         print("=" * 60)
         return True
 
+    def send_text(self, text: str) -> bool:
+        print("\n" + "=" * 60)
+        print(text)
+        print("=" * 60)
+        return True
+
 
 class Pipeline:
     def __init__(self, cfg, store: Store, notifiers: list):

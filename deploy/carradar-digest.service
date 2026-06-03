@@ -1,0 +1,11 @@
+# Companion to carradar-digest.timer — fires one digest and exits.
+[Unit]
+Description=CarRadar daily digest (oneshot)
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=carradar
+WorkingDirectory=/opt/carradar
+ExecStart=/opt/carradar/.venv/bin/python -m carradar.runner --digest
+EnvironmentFile=/opt/carradar/.env

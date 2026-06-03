@@ -1,9 +1,24 @@
 """Build the list of enabled sources from config."""
 from __future__ import annotations
 
+from .carsales import CarsalesSource
 from .ebay import EbaySource
+from .facebook import FacebookSource
+from .grays import GraysSource
 from .gumtree import GumtreeSource
+from .pickles import PicklesSource
 from .sample import SampleSource
+from .slattery import SlatterySource
+
+# name -> factory(conf, cfg) -> source
+_BROWSER = {
+    "gumtree": GumtreeSource,
+    "carsales": CarsalesSource,
+    "pickles": PicklesSource,
+    "grays": GraysSource,
+    "slattery": SlatterySource,
+    "facebook": FacebookSource,
+}
 
 
 def build_sources(cfg):
@@ -12,17 +27,21 @@ def build_sources(cfg):
     if src_conf is None:
         return
 
-    def conf_for(name):
-        return getattr(src_conf, name, None)
+    def enabled(conf):
+        return conf is not None and getattr(conf, "enabled", False)
 
-    sample = conf_for("sample")
-    if sample and getattr(sample, "enabled", False):
-        yield SampleSource(sample), getattr(sample, "interval", 120)
+    def interval(conf, default):
+        return getattr(conf, "interval", default)
 
-    gum = conf_for("gumtree")
-    if gum and getattr(gum, "enabled", False):
-        yield GumtreeSource(gum), getattr(gum, "interval", 180)
+    sample = getattr(src_conf, "sample", None)
+    if enabled(sample):
+        yield SampleSource(sample), interval(sample, 120)
 
-    ebay = conf_for("ebay")
-    if ebay and getattr(ebay, "enabled", False):
-        yield EbaySource(ebay, token=cfg.env["ebay_app_token"]), getattr(ebay, "interval", 300)
+    for name, cls in _BROWSER.items():
+        conf = getattr(src_conf, name, None)
+        if enabled(conf):
+            yield cls(conf), interval(conf, 180)
+
+    ebay = getattr(src_conf, "ebay", None)
+    if enabled(ebay):
+        yield EbaySource(ebay, token=cfg.env["ebay_app_token"]), interval(ebay, 300)

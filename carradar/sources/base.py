@@ -21,7 +21,7 @@ class Source(Protocol):
 
 # --- small parsing helpers shared by adapters --------------------------------
 
-_PRICE_RE = re.compile(r"\$?\s*([\d][\d,]*)(?:\.\d+)?")
+_PRICE_RE = re.compile(r"\$\s*([\d][\d,]*)(?:\.\d+)?")     # must have a $ sign
 _KM_RE = re.compile(r"([\d][\d,]*)\s*(?:km|kms|kilometres)", re.I)
 _YEAR_RE = re.compile(r"\b(19[7-9]\d|20[0-4]\d)\b")
 _MAKES = ("toyota", "subaru", "mazda", "hyundai", "holden", "ford", "nissan",
@@ -31,13 +31,11 @@ _MAKES = ("toyota", "subaru", "mazda", "hyundai", "holden", "ford", "nissan",
 def parse_price(text: str) -> float | None:
     if not text:
         return None
-    if re.search(r"\b(poa|contact|negotiable|offers?)\b", text, re.I) and "$" not in text:
-        return None
-    m = _PRICE_RE.search(text.replace(" ", ""))
-    if not m:
+    m = _PRICE_RE.search(text)
+    if not m:                          # no "$amount" => price unknown (safer than guessing)
         return None
     try:
-        val = float(m.group(1).replace(",", ""))
+        val = float(m.group(1).replace(",", "").rstrip(","))
         return val if val >= 100 else None     # ignore "$5" style noise
     except ValueError:
         return None

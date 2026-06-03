@@ -92,6 +92,18 @@ class Store:
         )
         self.conn.commit()
 
+    def recent_notified(self, hours: int = 24) -> list[dict]:
+        """Everything we alerted on in the last `hours` — for the digest."""
+        from datetime import timedelta
+        cutoff = (utcnow() - timedelta(hours=hours)).isoformat()
+        rows = self.conn.execute(
+            "SELECT source, title, price, url, location, tags, last_seen "
+            "FROM listings WHERE notified=1 AND last_seen >= ? "
+            "ORDER BY last_seen DESC",
+            (cutoff,),
+        ).fetchall()
+        return [dict(r) for r in rows]
+
     def other_listings_for(self, l: Listing) -> list[str]:
         """Find the same car already seen on *other* sources (cross-post)."""
         rows = self.conn.execute(

@@ -25,14 +25,7 @@ class EmailNotifier:
     def configured(self) -> bool:
         return bool(self.host and self.user and self.password and self.to_addr)
 
-    def send(self, l: Listing, price_dropped: bool, old_price: float | None) -> bool:
-        if not self.configured:
-            return False
-        msg = EmailMessage()
-        msg["Subject"] = f"[CarRadar] {l.title[:80]}"
-        msg["From"] = self.user
-        msg["To"] = self.to_addr
-        msg.set_content(fmt.body(l, price_dropped, old_price))
+    def _deliver(self, msg: EmailMessage) -> bool:
         try:
             with smtplib.SMTP(self.host, self.port, timeout=20) as s:
                 s.starttls()
@@ -42,3 +35,23 @@ class EmailNotifier:
         except Exception as e:                               # noqa: BLE001
             log.warning("Email send failed: %s", e)
             return False
+
+    def send_text(self, text: str, subject: str = "[CarRadar] Daily digest") -> bool:
+        if not self.configured:
+            return False
+        msg = EmailMessage()
+        msg["Subject"] = subject
+        msg["From"] = self.user
+        msg["To"] = self.to_addr
+        msg.set_content(text)
+        return self._deliver(msg)
+
+    def send(self, l: Listing, price_dropped: bool, old_price: float | None) -> bool:
+        if not self.configured:
+            return False
+        msg = EmailMessage()
+        msg["Subject"] = f"[CarRadar] {l.title[:80]}"
+        msg["From"] = self.user
+        msg["To"] = self.to_addr
+        msg.set_content(fmt.body(l, price_dropped, old_price))
+        return self._deliver(msg)

@@ -70,19 +70,43 @@ all yours to edit.
 |--------|--------|-------|
 | `sample` | ✅ built-in | demo data, proves the loop |
 | `ebay` | ✅ reliable | official Browse API — won't break or get blocked |
-| `gumtree` | ⚠️ needs a browser | Gumtree **403s plain requests**, so it drives headless Chromium via Playwright |
-| Carsales / Pickles / Grays / Slattery / Facebook | 🔜 planned | drop-in adapters — same interface as `gumtree.py` |
+| `gumtree` | ✅ browser | private sellers; **403s plain HTTP**, so uses Playwright |
+| `carsales` | ✅ browser | biggest AU marketplace, lots of private sub-$5k |
+| `pickles` | ✅ browser | NSW auction house — public salvage/general search |
+| `grays` | ✅ browser | online auctions (ex-fleet, repo, salvage) |
+| `slattery` | ✅ browser | government/fleet disposal, often cheap |
+| `facebook` | ⚠️ browser + login | the holy grail; needs a saved session, fragile |
 
-**Heads up:** consumer sites (Gumtree, Facebook) actively block bots. Browser-based
-scrapers work but are fragile and need gentle polling — that's why intervals in
-`config.yaml` are conservative. To enable Gumtree:
+All six browser sources share one engine (`sources/browser.py` +
+`sources/html_extract.py`): they try **schema.org JSON-LD** first, then fall back
+to **listing-card links**. Adding a site is usually a 5-line subclass.
+
+**Heads up:** consumer sites actively block bots. Browser scraping works but is
+fragile and must stay gentle — that's why the intervals in `config.yaml` are
+conservative. Enable them:
 
 ```bash
 pip install playwright && playwright install chromium
-# then set sources.gumtree.enabled: true in config.yaml
+# then flip the sources you want to enabled: true in config.yaml,
+# and paste in your own NSW-scoped search URLs (Toyota/Subaru, price cap)
 ```
 
+### Facebook Marketplace (the hard one)
+Login-walled, so capture a session once:
+```bash
+python scripts/fb_login.py      # opens a browser; log in by hand
+# saves fb_session.json -> referenced by sources.facebook.session_file
+```
+Expect to re-run it if Facebook logs the session out.
+
 ---
+
+## Daily digest
+On top of live pings, get a once-a-day summary of everything found:
+```bash
+python -m carradar.runner --digest                # last 24h, via Telegram + email
+python -m carradar.runner --digest --digest-hours 12 --dry-run
+```
 
 ## Running it 24/7
 
@@ -90,8 +114,18 @@ CarRadar only alerts while it's running, so put it on an always-on box:
 - a **$5/month VPS** (DigitalOcean/Vultr) — recommended, set & forget
 - a **Raspberry Pi / old laptop** at home
 
-Then either keep `python -m carradar.runner` alive (systemd / `screen` / `tmux`),
-or run `--once` on a cron schedule.
+Ready-made systemd units are in [`deploy/`](deploy/):
+```bash
+sudo cp deploy/carradar.service /etc/systemd/system/
+sudo systemctl enable --now carradar          # live radar, auto-restarts
+journalctl -u carradar -f                      # watch it work
+
+# optional 7am digest:
+sudo cp deploy/carradar-digest.* /etc/systemd/system/
+sudo systemctl enable --now carradar-digest.timer
+```
+(Or just keep `python -m carradar.runner` alive in `screen`/`tmux`, or run
+`--once` from cron.)
 
 ---
 
@@ -108,16 +142,23 @@ filter, tag, the AI reader, dedupe, and alerts apply automatically.
 
 ```
 carradar/
-  runner.py            # CLI entry point + scheduler loop
+  runner.py            # CLI entry point + scheduler loop + --digest
   pipeline.py          # fetch→filter→store→tag→AI→alert
   filters.py           # the smart signals (HOT/KEEN/OVERLOOKED)
   models.py            # canonical Listing
   storage.py           # SQLite: dedupe + price history
   config.py            # config.yaml + .env loader
-  sources/             # one file per site (base/sample/gumtree/ebay/...)
+  sources/
+    base.py            # parse helpers + Source protocol
+    browser.py         # shared Playwright engine
+    html_extract.py    # JSON-LD + card extraction (unit-tested)
+    sample.py gumtree.py carsales.py pickles.py grays.py slattery.py
+    facebook.py ebay.py registry.py
   enrich/photo_ai.py   # 🤖 Claude photo reader
-  notify/              # telegram / email / console formatting
-tests/                 # pytest — filters, storage, dedupe, pipeline
+  notify/              # telegram / email / console / digest
+scripts/fb_login.py    # capture a Facebook session
+deploy/                # systemd service + daily-digest timer
+tests/                 # pytest — 23 tests
 config.yaml            # your hunting rules
 ```
 

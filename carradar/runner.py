@@ -41,6 +41,9 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description="CarRadar — cheap Toyota/Subaru deal radar")
     ap.add_argument("--once", action="store_true", help="one pass then exit")
     ap.add_argument("--dry-run", action="store_true", help="print to console only")
+    ap.add_argument("--digest", action="store_true",
+                    help="send a summary of recent matches, then exit")
+    ap.add_argument("--digest-hours", type=int, default=24)
     ap.add_argument("--config", default="config.yaml")
     args = ap.parse_args(argv)
 
@@ -51,6 +54,16 @@ def main(argv=None):
     cfg = Config(args.config)
     store = Store(cfg.storage.db_path)
     notifiers = _build_notifiers(cfg, args.dry_run)
+
+    if args.digest:
+        from .notify.digest import build_digest
+        text = build_digest(store.recent_notified(args.digest_hours), args.digest_hours)
+        for n in notifiers:
+            if getattr(n, "configured", False) and hasattr(n, "send_text"):
+                n.send_text(text)
+        store.close()
+        return
+
     pipe = Pipeline(cfg, store, notifiers)
 
     sources = list(build_sources(cfg))

@@ -83,17 +83,57 @@ ai_photo:
   only_for_tagged: true          # save $$: only analyse HOT / keen / overlooked cars
 
 # --- Sources to watch, with per-source poll interval (seconds) ---
+# Browser sources (gumtree/carsales/pickles/grays/slattery/facebook) need
+# Playwright:  pip install playwright && playwright install chromium
+# Paste your own NSW-scoped search URLs (filtered to Toyota/Subaru, price cap).
 sources:
   sample:                        # built-in demo source (no network) — proves the loop
     enabled: true
     interval: 120
-  gumtree:                       # needs Playwright installed (see README)
+
+  gumtree:
     enabled: false
     interval: 180
     search_urls:
       - https://www.gumtree.com.au/s-cars-vans-utes/nsw/toyota/k0c18320l3008839
       - https://www.gumtree.com.au/s-cars-vans-utes/nsw/subaru/k0c18320l3008839
-  ebay:                          # needs EBAY_APP_TOKEN
+
+  carsales:
+    enabled: false
+    interval: 240
+    search_urls:
+      - https://www.carsales.com.au/cars/used/toyota/nsw-state/?priceto=5000
+      - https://www.carsales.com.au/cars/used/subaru/nsw-state/?priceto=5000
+
+  pickles:
+    enabled: false
+    interval: 600
+    search_urls:
+      - https://www.pickles.com.au/used/search/lob/salvage/cars?keyword=toyota
+      - https://www.pickles.com.au/used/search/lob/salvage/cars?keyword=subaru
+
+  grays:
+    enabled: false
+    interval: 600
+    search_urls:
+      - https://www.grays.com/search/automotive-trucks-and-marine/motor-vehicles-motor-cycles?tag=toyota
+      - https://www.grays.com/search/automotive-trucks-and-marine/motor-vehicles-motor-cycles?tag=subaru
+
+  slattery:
+    enabled: false
+    interval: 600
+    search_urls:
+      - https://www.slatteryauctions.com.au/auctions/?category=motor-vehicles
+
+  facebook:                      # hardest — needs a saved login (scripts/fb_login.py)
+    enabled: false
+    interval: 300
+    session_file: fb_session.json
+    search_urls:
+      - https://www.facebook.com/marketplace/sydney/search?query=toyota&maxPrice=5000
+      - https://www.facebook.com/marketplace/sydney/search?query=subaru&maxPrice=5000
+
+  ebay:                          # official API — needs EBAY_APP_TOKEN
     enabled: false
     interval: 300
     queries: [toyota corolla, subaru forester]
