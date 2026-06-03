@@ -75,6 +75,36 @@ misspellings:
   - landcruser
   - forrester
 
+# --- Deal scoring: "can I make money on this?" (see docs/RESEARCH.md) ---
+scoring:
+  enabled: true
+  # NSW on-road / flip costs (AUD). Labour assumed $0 (you do the work).
+  transfer_fee: 175        # rego transfer + plates
+  inspection_slip: 50      # pink/blue slip
+  detailing: 200
+  selling_cost: 150        # advertising etc.
+  # stamp duty is computed automatically (NSW: 3% up to $45k)
+  # a car is flagged "deal" (vs "watch") only if it clears BOTH:
+  min_profit: 800
+  min_roi: 0.20
+  # Rough realistic *sale* prices by model for the cheap segment, AUD.
+  # PLACEHOLDERS — no free AU valuation API exists, so tune these against
+  # live carsales/Gumtree sold comps. Remove a model to stop estimating profit.
+  resale_baselines:
+    corolla: 6500
+    camry: 6000
+    yaris: 5500
+    echo: 4000
+    aurion: 6500
+    hilux: 12000
+    landcruiser: 18000
+    rav4: 9000
+    forester: 6500
+    outback: 7000
+    impreza: 6000
+    liberty: 5500
+    wrx: 9000
+
 # --- AI photo reader (Claude vision) ---
 ai_photo:
   enabled: true

@@ -39,6 +39,39 @@ class PhotoAnalysis:
 
 
 @dataclass
+class DealScore:
+    """Output of the scoring engine — is this a flip, and the money behind it."""
+    verdict: str = "watch"                 # deal | watch | reject
+    reject_reason: str | None = None
+    parts_estimate: float = 0.0
+    parts_breakdown: list[str] = field(default_factory=list)
+    costs: dict = field(default_factory=dict)
+    total_in: float | None = None
+    resale_estimate: float | None = None
+    profit: float | None = None
+    roi: float | None = None
+    risk_flags: list[str] = field(default_factory=list)
+
+    def as_line(self) -> str:
+        if self.verdict == "reject":
+            return f"❌ REJECT — {self.reject_reason}"
+        head = [f"📊 {self.verdict.upper()}"]
+        head.append(f"parts est ~${self.parts_estimate:,.0f}"
+                    if self.parts_estimate else "no obvious damage parts")
+        if self.total_in is not None:
+            head.append(f"all-in ~${self.total_in:,.0f}")
+        if self.profit is not None:
+            roi = f" ({self.roi * 100:.0f}% ROI)" if self.roi is not None else ""
+            head.append(f"est profit ~${self.profit:,.0f}{roi}")
+        out = " · ".join(head)
+        if self.parts_breakdown:
+            out += "\n   parts: " + ", ".join(self.parts_breakdown)
+        if self.risk_flags:
+            out += "\n   " + "\n   ".join(self.risk_flags)
+        return out
+
+
+@dataclass
 class Listing:
     source: str
     listing_id: str               # unique within a source
@@ -59,6 +92,7 @@ class Listing:
     tags: list[str] = field(default_factory=list)
     desperation_phrases: list[str] = field(default_factory=list)
     photo: PhotoAnalysis | None = None
+    deal: DealScore | None = None
     also_listed_on: list[str] = field(default_factory=list)
 
     @property

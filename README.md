@@ -32,6 +32,23 @@ visible damage, rust, and whether the photos actually match the listing** — so
 can skip the trap cars without a 40-minute drive. (Subaru rust + AWD tyres get
 extra scrutiny.)
 
+### 📊 Deal scoring — "can I make money on this?"
+Every car gets scored (`carradar/scoring.py`, built from [`docs/RESEARCH.md`](docs/RESEARCH.md)):
+- **Hard-rejects** the flip-killers — rear/structural damage, deployed airbags,
+  statutory write-offs — *before* it even spends money on the AI photo read.
+- **Estimates parts cost** (your labour is free) from real Pick-A-Part wrecker
+  prices + damage cues in the listing/photos.
+- **Flags model traps** — Subaru EJ head gasket / CVT / oil use, Toyota oil burners,
+  repairable write-offs (can't re-register in NSW), unregistered cars.
+- **Stacks NSW costs** (stamp duty + transfer + slip + detailing + selling) and, when
+  a resale baseline matches, shows **est. profit + ROI** and tags it `DEAL` vs `WATCH`.
+
+### ✉️ One-tap message (compliant, not automated)
+Research was clear: **auto-messaging sellers breaks Facebook/Gumtree ToS and gets
+accounts banned.** So instead, each alert includes a **ready-to-send draft** ("Hi,
+is the 2008 Toyota Corolla still available? …") and an **"Open listing" button** —
+*you* tap and send from your own account. Same speed edge, zero ban risk.
+
 ---
 
 ## Quick start

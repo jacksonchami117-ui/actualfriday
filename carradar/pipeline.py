@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import logging
 
-from . import filters
+from . import filters, scoring
 from .enrich import photo_ai
 from .models import Listing
 from .storage import Store
@@ -58,11 +58,21 @@ class Pipeline:
         if not (is_new or price_dropped):
             return "skip:seen"
 
+        scoring_on = getattr(getattr(self.cfg, "scoring", None), "enabled", True)
+        # Cheap hard-reject BEFORE spending money on the AI photo read.
+        if scoring_on:
+            reason = scoring.hard_reject(listing.text_blob)
+            if reason:
+                return f"skip:reject({reason})"
+
         filters.build_tags(listing, self.cfg)
         listing.also_listed_on = self.store.other_listings_for(listing)
 
         if self._should_read_photos(listing):
             listing.photo = photo_ai.analyze(listing, self.cfg.ai_photo)
+
+        if scoring_on:
+            listing.deal = scoring.score(listing, self.cfg)
 
         sent = False
         for n in self.notifiers:

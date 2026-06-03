@@ -6,6 +6,15 @@ from ..models import Listing
 _TAG_EMOJI = {"HOT": "🔥", "KEEN": "💸", "OVERLOOKED": "👻", "PRICEDROP": "📉"}
 
 
+def draft_message(l: Listing) -> str:
+    """A ready-to-send buyer enquiry. Compliant: YOU send it from your own
+    account (no automation) — see docs/RESEARCH.md on why auto-messaging is out.
+    A genuine enquiry about the seller's own listing is not Spam-Act spam."""
+    what = " ".join(str(x) for x in (l.year, l.make, l.model) if x) or "car"
+    return (f"Hi, is the {what} still available? Genuinely keen — "
+            f"happy to inspect and pay cash. Thanks!")
+
+
 def headline(l: Listing, price_dropped: bool, old_price: float | None) -> str:
     tags = list(l.tags)
     if price_dropped and "PRICEDROP" not in tags:
@@ -32,4 +41,7 @@ def body(l: Listing, price_dropped: bool, old_price: float | None) -> str:
         lines.append(f"🗣️ seller said: \"{', '.join(l.desperation_phrases)}\"")
     if l.photo and (l.photo.summary or l.photo.error):
         lines.append(f"🤖 {l.photo.as_line()}")
+    if l.deal:
+        lines.append(l.deal.as_line())
+    lines.append(f"✉️ Copy-send: {draft_message(l)}")
     return "\n".join(lines)
